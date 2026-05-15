@@ -4,28 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Greenhouse Dash: Lab Competition</title>
-
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  const firebaseConfig = {
-    apiKey: "AIzaSyDNNRPKRfnbtimLvDBmdOR0DWPRjDI1m9k",
-    authDomain: "greenhouse-game.firebaseapp.com",
-    projectId: "greenhouse-game",
-    storageBucket: "greenhouse-game.firebasestorage.app",
-    messagingSenderId: "771237673670",
-    appId: "1:771237673670:web:2f0421c9abc83745c4f5c7"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-</script>
-
-
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
@@ -60,6 +38,7 @@
     <main class="flex-grow relative overflow-hidden" id="container">
         <canvas id="gameCanvas"></canvas>
 
+        <!-- Start Screen -->
         <div id="start-screen" class="absolute inset-0 flex items-center justify-center bg-emerald-950/90 z-30 p-4">
             <div class="max-w-md w-full max-h-[90%] flex flex-col ui-panel rounded-3xl text-center shadow-2xl border-2 border-emerald-500/50 p-6 overflow-hidden">
                 <div class="mb-4">
@@ -72,17 +51,13 @@
                 <div class="flex-grow overflow-y-auto pr-2 custom-scroll mb-6 text-left space-y-3">
                     <div class="bg-emerald-900/40 p-3 rounded-xl border border-emerald-700/50">
                         <h3 class="text-yellow-400 font-bold text-[10px] uppercase">Vorrats-Management</h3>
-                        <p class="text-[11px] text-emerald-100 italic">Du kannst bis zu 3 Einheiten von SAMEN, WASSER, STÖCKEN & TÜTEN tragen!</p>
+                        <p class="text-[11px] text-emerald-100 italic">Trage max. 3 Einheiten von SAMEN, WASSER, STÖCKEN & TÜTEN!</p>
                     </div>
                     <div class="bg-emerald-900/40 p-3 rounded-xl border border-emerald-700/50">
                         <h3 class="text-yellow-400 font-bold text-[10px] uppercase">Der Forschungs-Zyklus</h3>
                         <p class="text-[11px] text-emerald-100 leading-relaxed">
-                            1. <b>Samen (Braun)</b> säen.<br>
-                            2. <b>Wässern</b> (Balken voll halten!).<br>
-                            3. <b>Stock</b> zum Stützen (wenn "STOCK" erscheint).<br>
-                            4. <b>Tüte</b> holen & eintüten (wenn "TÜTE" erscheint).<br>
-                            5. Ernten (✨) & zum <b>LAGER (Gelb)</b> bringen.<br><br>
-                            Bewegen mit <b>WASD/Pfeilen</b> (Leitern nutzen!). Interaktion mit <b>E</b>.
+                            1. <b>Samen</b> säen. 2. <b>Wässern</b>. 3. <b>Stock</b> (bei Bedarf). 4. <b>Tüte</b> (bei Reife). 5. Ernten & zum <b>LAGER (Gelb)</b>.<br><br>
+                            Bewegen: <b>WASD/Pfeile</b>. Aktion: <b>E</b>.
                         </p>
                     </div>
                 </div>
@@ -95,6 +70,7 @@
             </div>
         </div>
 
+        <!-- Game Over Screen -->
         <div id="game-over" class="absolute inset-0 hidden flex items-center justify-center bg-emerald-950/95 z-40 backdrop-blur-md p-4">
             <div class="max-w-md w-full text-center ui-panel p-8 rounded-3xl border-2 border-yellow-500/30">
                 <h2 class="text-4xl font-black text-white mb-1 italic">FEIERABEND!</h2>
@@ -111,7 +87,7 @@
                 <div class="text-left mb-8">
                     <h3 class="text-emerald-500 text-[10px] uppercase tracking-widest font-bold mb-3 border-b border-emerald-800 pb-1 text-center">🏆 TOP LABORANTEN</h3>
                     <div id="leaderboard-list" class="space-y-2 text-sm font-mono">
-                        <div class="text-emerald-700 text-center py-2 italic text-xs">Keine Daten verfügbar.</div>
+                        <div class="text-emerald-700 text-center py-2 italic text-xs">Lade Daten...</div>
                     </div>
                 </div>
 
@@ -122,44 +98,55 @@
         </div>
     </main>
 
+    <!-- Firebase Logic -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, addDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDNNRPKRfnbtimLvDBmdOR0DWPRjDI1m9k",
+            authDomain: "greenhouse-game.firebaseapp.com",
+            projectId: "greenhouse-game",
+            storageBucket: "greenhouse-game.firebasestorage.app",
+            messagingSenderId: "771237673670",
+            appId: "1:771237673670:web:2f0421c9abc83745c4f5c7"
+        };
 
         let db, auth, userId;
-        const appId = 'greenhouse-dash-v16-final';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
         async function initFB() {
-            if (!firebaseConfig) { showLeaderboardFallback(); return; }
             try {
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
-                await signInAnonymously(auth);
-                onAuthStateChanged(auth, (user) => {
-                    if (user) { userId = user.uid; listenToLeaderboard(); }
-                });
-            } catch(e) { showLeaderboardFallback(); }
+                const userCred = await signInAnonymously(auth);
+                userId = userCred.user.uid;
+                listenToLeaderboard();
+            } catch(e) {
+                console.error("Firebase Init Error:", e);
+                showLeaderboardFallback();
+            }
         }
 
         async function submitScore(name, scoreValue) {
-            if (!db || !userId) { saveScoreLocally(name, scoreValue); return; }
+            if (!db) { saveScoreLocally(name, scoreValue); return; }
             try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard'), {
+                await addDoc(collection(db, 'leaderboard'), {
                     name: name || "Unbekannt",
-                    score: scoreValue,
+                    score: parseInt(scoreValue),
                     timestamp: Date.now()
                 });
                 document.getElementById('name-input-section').classList.add('hidden');
-            } catch (e) { saveScoreLocally(name, scoreValue); }
+            } catch (e) {
+                saveScoreLocally(name, scoreValue);
+            }
         }
 
         function listenToLeaderboard() {
             if (!db) return;
-            const leaderboardRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
-            onSnapshot(leaderboardRef, (snapshot) => {
+            const q = query(collection(db, 'leaderboard'), orderBy('score', 'desc'), limit(5));
+            onSnapshot(q, (snapshot) => {
                 const scores = [];
                 snapshot.forEach(doc => scores.push(doc.data()));
                 updateLeaderboardUI(scores);
@@ -169,15 +156,15 @@
         }
 
         function saveScoreLocally(name, score) {
-            let localScores = JSON.parse(localStorage.getItem('lab_scores_v16') || '[]');
-            localScores.push({ name: name || "Lokal", score: score, timestamp: Date.now() });
-            localStorage.setItem('lab_scores_v16', JSON.stringify(localScores));
+            let localScores = JSON.parse(localStorage.getItem('lab_scores') || '[]');
+            localScores.push({ name: name || "Lokal", score: score });
+            localStorage.setItem('lab_scores', JSON.stringify(localScores));
             updateLeaderboardUI(localScores);
             document.getElementById('name-input-section').classList.add('hidden');
         }
 
         function showLeaderboardFallback() {
-            const localScores = JSON.parse(localStorage.getItem('lab_scores_v16') || '[]');
+            const localScores = JSON.parse(localStorage.getItem('lab_scores') || '[]');
             updateLeaderboardUI(localScores);
         }
 
@@ -201,6 +188,7 @@
         initFB();
     </script>
 
+    <!-- Game Engine -->
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -236,35 +224,22 @@
         const stations = [];
 
         function initLevel() {
-            platforms.length = 0; 
-            stations.length = 0;
-            ladders.length = 0;
-            const w = canvas.width;
-            const h = canvas.height;
-            
-            // Ground
+            platforms.length = 0; stations.length = 0; ladders.length = 0;
+            const w = canvas.width; const h = canvas.height;
             platforms.push({ x: 0, y: h - 40, w: w, h: 40 }); 
-            
-            // Optimized heights for 2 levels (accessible by ladders)
             const shelfLevels = [h * 0.62, h * 0.32]; 
-            shelfLevels.forEach((y, i) => {
-                platforms.push({ x: 100, y: y, w: w - 200, h: 15 });
-            });
-
-            // Ladders for easy access
-            ladders.push({ x: 150, y: h * 0.32, w: 30, h: h * 0.65 });
-            ladders.push({ x: w - 180, y: h * 0.32, w: 30, h: h * 0.65 });
-
-            // Ground stations
-            stations.push({ x: 40, y: h - 110, w: 60, h: 70, type: 'SEED_BANK', color: '#78350f', label: 'SAMEN', icon: '📦' });
-            stations.push({ x: w * 0.22, y: h - 110, w: 60, h: 70, type: 'STICK_STATION', color: '#5b21b6', label: 'STÖCKE', icon: '🥢' });
-            stations.push({ x: w * 0.40, y: h - 110, w: 60, h: 70, type: 'BAG_STATION', color: '#f8fafc', label: 'TÜTEN', icon: '✉️' });
-            stations.push({ x: w * 0.58, y: h - 110, w: 60, h: 70, type: 'WATER_PUMP', color: '#0ea5e9', label: 'WASSER', icon: '🚰' });
-            stations.push({ x: w - 100, y: h - 110, w: 75, h: 70, type: 'SEED_STORAGE', color: '#fbbf24', label: 'LAGER', icon: '🏭' });
-            
+            shelfLevels.forEach(y => platforms.push({ x: 100, y: y, w: w - 200, h: 15 }));
+            ladders.push({ x: 150, y: h * 0.32, w: 30, h: h * 0.65 }, { x: w - 180, y: h * 0.32, w: 30, h: h * 0.65 });
+            stations.push(
+                { x: 40, y: h - 110, w: 60, h: 70, type: 'SEED_BANK', color: '#78350f', label: 'SAMEN', icon: '📦' },
+                { x: w * 0.22, y: h - 110, w: 60, h: 70, type: 'STICK_STATION', color: '#5b21b6', label: 'STÖCKE', icon: '🥢' },
+                { x: w * 0.40, y: h - 110, w: 60, h: 70, type: 'BAG_STATION', color: '#f8fafc', label: 'TÜTEN', icon: '✉️' },
+                { x: w * 0.58, y: h - 110, w: 60, h: 70, type: 'WATER_PUMP', color: '#0ea5e9', label: 'WASSER', icon: '🚰' },
+                { x: w - 100, y: h - 110, w: 75, h: 70, type: 'SEED_STORAGE', color: '#fbbf24', label: 'LAGER', icon: '🏭' }
+            );
             plants.length = 0;
             platforms.forEach(p => {
-                if (p.h === 15) { // Only on shelves
+                if (p.h === 15) {
                     for (let px = p.x + 80; px < p.x + p.w - 80; px += 160) {
                         plants.push({ x: px, y: p.y - 40, state: 'EMPTY', progress: 0, water: 100 });
                     }
@@ -274,72 +249,40 @@
 
         function update() {
             if (gameState !== 'PLAYING') return;
-
-            // X Movement
             if (keys['ArrowLeft'] || keys['KeyA']) player.vx -= MOVE_SPEED * 0.2;
             if (keys['ArrowRight'] || keys['KeyD']) player.vx += MOVE_SPEED * 0.2;
 
-            // Ladder Check
             let onLadder = false;
             ladders.forEach(l => {
-                if (player.x + player.width > l.x && player.x < l.x + l.w &&
-                    player.y + player.height > l.y && player.y < l.y + l.h) {
-                    onLadder = true;
-                }
+                if (player.x + player.width > l.x && player.x < l.x + l.w && player.y + player.height > l.y && player.y < l.y + l.h) onLadder = true;
             });
 
             if (onLadder) {
-                if (keys['ArrowUp'] || keys['KeyW']) {
-                    player.vy = -CLIMB_SPEED;
-                    player.climbing = true;
-                } else if (keys['ArrowDown'] || keys['KeyS']) {
-                    player.vy = CLIMB_SPEED;
-                    player.climbing = true;
-                } else {
-                    player.vy *= 0.8; // Stick to ladder
-                }
+                if (keys['ArrowUp'] || keys['KeyW']) { player.vy = -CLIMB_SPEED; player.climbing = true; }
+                else if (keys['ArrowDown'] || keys['KeyS']) { player.vy = CLIMB_SPEED; player.climbing = true; }
+                else { player.vy *= 0.8; }
             } else {
                 player.climbing = false;
-                if ((keys['ArrowUp'] || keys['KeyW'] || keys['Space']) && player.grounded) {
-                    player.vy = JUMP_FORCE; 
-                    player.grounded = false;
-                }
+                if ((keys['ArrowUp'] || keys['KeyW'] || keys['Space']) && player.grounded) { player.vy = JUMP_FORCE; player.grounded = false; }
             }
 
             if (!player.climbing) player.vy += GRAVITY;
-            player.vx *= FRICTION; 
-            player.x += player.vx; 
-            player.y += player.vy;
-            
+            player.vx *= FRICTION; player.x += player.vx; player.y += player.vy;
             player.grounded = false;
+
             platforms.forEach(p => {
-                if (player.x + player.width > p.x && player.x < p.x + p.w &&
-                    player.y + player.height > p.y && player.y + player.height < p.y + p.h + 5 && player.vy >= 0) {
-                    // One-way platform logic
-                    if (p.h === 15) {
-                        if (player.y + player.height - player.vy <= p.y + 1) {
-                            player.y = p.y - player.height; player.vy = 0; player.grounded = true;
-                        }
-                    } else {
+                if (player.x + player.width > p.x && player.x < p.x + p.w && player.y + player.height > p.y && player.y + player.height < p.y + p.h + 5 && player.vy >= 0) {
+                    if (p.h !== 15 || player.y + player.height - player.vy <= p.y + 1) {
                         player.y = p.y - player.height; player.vy = 0; player.grounded = true;
                     }
                 }
             });
 
-            if (player.x < 0) player.x = 0;
-            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
-
             plants.forEach(p => {
                 if (p.state !== 'EMPTY' && p.state !== 'DRIED') {
-                    const needsWater = (p.state !== 'BAGGED');
-                    if (needsWater) {
-                        p.water -= 0.08;
-                        if (p.water < 0) p.water = 0;
-                    }
-                    if (!needsWater || p.water > 0) {
-                        let speed = 0.12;
-                        if (p.state === 'BAGGED') speed = 0.05; 
-                        if (p.state === 'SUPPORTED') speed = 0.08;
+                    if (p.state !== 'BAGGED') { p.water -= 0.08; if (p.water < 0) p.water = 0; }
+                    if (p.water > 0 || p.state === 'BAGGED') {
+                        let speed = p.state === 'BAGGED' ? 0.05 : (p.state === 'SUPPORTED' ? 0.08 : 0.12);
                         p.progress += speed;
                         if (p.progress >= 100) {
                             p.progress = 0;
@@ -357,112 +300,42 @@
             }
         }
 
-        function drawWorld() {
-            // Ladders
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ladders.forEach(l => {
-                ctx.fillStyle = '#64748b';
-                ctx.fillRect(l.x, l.y, 4, l.h);
-                ctx.fillRect(l.x + l.w - 4, l.y, 4, l.h);
-                for (let r = l.y; r < l.y + l.h; r += 20) {
-                    ctx.fillRect(l.x, r, l.w, 4);
-                }
+                ctx.fillStyle = '#64748b'; ctx.fillRect(l.x, l.y, 4, l.h); ctx.fillRect(l.x + l.w - 4, l.y, 4, l.h);
+                for (let r = l.y; r < l.y + l.h; r += 20) ctx.fillRect(l.x, r, l.w, 4);
             });
-
             stations.forEach(s => {
-                ctx.fillStyle = s.color;
-                ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 8); ctx.fill();
-                ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(s.x, s.y, s.w, 5);
-                ctx.fillStyle = 'white'; ctx.font = 'bold 10px Inter'; ctx.textAlign = 'center';
-                ctx.fillText(s.label, s.x + s.w/2, s.y - 5);
+                ctx.fillStyle = s.color; ctx.beginPath(); ctx.roundRect(s.x, s.y, s.w, s.h, 8); ctx.fill();
+                ctx.fillStyle = 'white'; ctx.font = 'bold 10px Inter'; ctx.textAlign = 'center'; ctx.fillText(s.label, s.x + s.w/2, s.y - 5);
                 ctx.font = '24px Arial'; ctx.fillText(s.icon, s.x + s.w/2, s.y + 40);
             });
-            
             ctx.fillStyle = '#064e3b';
             platforms.forEach(p => { ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 4); ctx.fill(); });
-
             plants.forEach(p => {
                 ctx.fillStyle = '#451a03'; ctx.fillRect(p.x - 15, p.y + 30, 30, 10);
-                
-                let actionText = "";
-                let actionColor = "#fbbf24";
-
-                if (p.state !== 'EMPTY') {
-                    let size = (p.progress / 100) * 20;
-                    
-                    if (p.state === 'SEEDED') {
-                        ctx.fillStyle = '#78350f'; 
-                        ctx.beginPath(); ctx.arc(p.x, p.y + 28, 4, 0, Math.PI*2); ctx.fill();
-                        if (p.water > 0) actionText = "🌱 KEIMT...";
-                        else { actionText = "💦 WASSER!"; actionColor = "#ef4444"; }
-                    } else if (p.state === 'GROWING') {
-                        ctx.fillStyle = '#10b981';
-                        ctx.fillRect(p.x - 2, p.y + 30 - size, 4, size);
-                        actionText = "🥢 STOCK!"; actionColor = "#a78bfa";
-                    } else if (p.state === 'SUPPORTED') {
-                        ctx.fillStyle = '#5b21b6'; ctx.fillRect(p.x + 4, p.y + 10, 2, 30);
-                        ctx.fillStyle = '#10b981'; ctx.fillRect(p.x - 2, p.y + 10, 4, 25);
-                        if (p.water > 0) actionText = "🌱 WÄCHST...";
-                        else { actionText = "💦 WASSER!"; actionColor = "#ef4444"; }
-                    } else if (p.state === 'TALL') {
-                        ctx.fillStyle = '#5b21b6'; ctx.fillRect(p.x + 4, p.y - 10, 2, 50);
-                        ctx.fillStyle = '#059669'; ctx.fillRect(p.x - 2, p.y - 10, 4, 45);
-                        ctx.font = "16px Arial"; ctx.fillText('🌻', p.x, p.y - 15);
-                        actionText = "✉️ TÜTE!"; actionColor = "#f8fafc";
-                    } else if (p.state === 'BAGGED') {
-                        ctx.fillStyle = '#f8fafc';
-                        ctx.beginPath(); ctx.roundRect(p.x - 12, p.y - 25, 24, 25, 4); ctx.fill();
-                        actionText = "🧪 REIFUNG"; actionColor = "#60a5fa";
-                    } else if (p.state === 'DRIED') {
-                        ctx.font = "24px Arial"; ctx.fillText('✨', p.x, p.y - 10);
-                        actionText = "✅ ERNTEN!"; actionColor = "#10b981";
-                    }
-
-                    if (p.state !== 'BAGGED' && p.state !== 'DRIED') {
-                        ctx.fillStyle = '#450a0a'; ctx.fillRect(p.x - 15, p.y + 42, 30, 3);
-                        ctx.fillStyle = '#3b82f6'; ctx.fillRect(p.x - 15, p.y + 42, (p.water/100) * 30, 3);
-                    }
-                }
-
-                if (actionText) {
-                    ctx.font = 'bold 9px Inter'; ctx.textAlign = 'left';
-                    const labelX = p.x + 22;
-                    const labelY = p.y + 25;
-                    ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
-                    ctx.beginPath(); ctx.roundRect(labelX - 5, labelY - 10, 60, 16, 4); ctx.fill();
-                    ctx.fillStyle = actionColor; ctx.fillText(actionText, labelX, labelY + 2);
+                if (p.state === 'SEEDED') { ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.arc(p.x, p.y + 28, 4, 0, Math.PI*2); ctx.fill(); }
+                else if (p.state === 'GROWING') { ctx.fillStyle = '#10b981'; ctx.fillRect(p.x - 2, p.y + 30 - (p.progress/100*20), 4, (p.progress/100*20)); }
+                else if (p.state === 'TALL') { ctx.fillStyle = '#059669'; ctx.fillRect(p.x - 2, p.y - 10, 4, 45); ctx.font = "16px Arial"; ctx.fillText('🌻', p.x, p.y - 15); }
+                else if (p.state === 'BAGGED') { ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(p.x - 12, p.y - 25, 24, 25, 4); ctx.fill(); }
+                else if (p.state === 'DRIED') { ctx.font = "24px Arial"; ctx.fillText('✨', p.x, p.y - 10); }
+                if (p.state !== 'EMPTY' && p.state !== 'BAGGED' && p.state !== 'DRIED') {
+                    ctx.fillStyle = '#450a0a'; ctx.fillRect(p.x - 15, p.y + 42, 30, 3);
+                    ctx.fillStyle = '#3b82f6'; ctx.fillRect(p.x - 15, p.y + 42, (p.water/100) * 30, 3);
                 }
             });
-        }
-
-        function drawPlayer() {
-            ctx.save();
-            ctx.translate(player.x + player.width/2, player.y + player.height/2);
-            ctx.fillStyle = '#166534'; ctx.fillRect(-player.width/2, -player.height/2 + 20, player.width, 25);
-            ctx.fillStyle = '#fef08a'; ctx.fillRect(-player.width/2 + 2, -player.height/2 + 10, player.width - 4, 10);
-            ctx.fillStyle = '#fdba74'; ctx.fillRect(-10, -25, 20, 20);
-            ctx.fillStyle = '#a16207'; ctx.fillRect(-18, -25, 36, 4); ctx.fillRect(-10, -32, 20, 8);
-
-            const drawInv = (val, color, offset) => {
-                for(let i=0; i<val; i++) {
-                    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(-18 + (i*9), -45 - offset, 3.5, 0, Math.PI*2); ctx.fill();
-                    ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.stroke();
-                }
-            };
-            if (player.seeds > 0) drawInv(player.seeds, '#78350f', 0);
-            if (player.water > 0) drawInv(player.water, '#0ea5e9', 10);
-            if (player.sticks > 0) drawInv(player.sticks, '#5b21b6', 20);
-            if (player.bags > 0) drawInv(player.bags, '#ffffff', 30);
-            if (player.hasHarvestedSeed) { ctx.font = "20px Arial"; ctx.fillText("✨", 15, -10); }
-            ctx.restore();
+            // Player
+            ctx.fillStyle = '#166534'; ctx.fillRect(player.x, player.y + 20, player.width, 32);
+            ctx.fillStyle = '#fdba74'; ctx.fillRect(player.x + 6, player.y, 20, 20);
+            if (player.hasHarvestedSeed) { ctx.font = "20px Arial"; ctx.fillText("✨", player.x + 40, player.y + 20); }
         }
 
         function handleInteraction() {
-            if (gameState !== 'PLAYING') return;
             stations.forEach(s => {
-                if (Math.abs(player.x - s.x) < 70 && Math.abs(player.y - s.y) < 100) {
-                    if (s.type === 'SEED_STORAGE' && player.hasHarvestedSeed) {
-                        player.hasHarvestedSeed = false; score += 100; scoreEl.textContent = score;
-                    } else if (!player.hasHarvestedSeed) {
+                if (Math.abs(player.x - s.x) < 60 && Math.abs(player.y - s.y) < 80) {
+                    if (s.type === 'SEED_STORAGE' && player.hasHarvestedSeed) { player.hasHarvestedSeed = false; score += 100; scoreEl.textContent = score; }
+                    else if (!player.hasHarvestedSeed) {
                         if (s.type === 'SEED_BANK' && player.seeds < 3) player.seeds++;
                         if (s.type === 'WATER_PUMP' && player.water < 3) player.water++;
                         if (s.type === 'BAG_STATION' && player.bags < 3) player.bags++;
@@ -471,57 +344,36 @@
                 }
             });
             plants.forEach(p => {
-                if (Math.abs(player.x - p.x) < 50 && Math.abs(player.y - p.y) < 100) {
-                    if (p.state === 'DRIED' && !player.hasHarvestedSeed) {
-                        p.state = 'EMPTY'; p.progress = 0; player.hasHarvestedSeed = true; return;
-                    }
-                    if (p.state === 'EMPTY' && player.seeds > 0) { p.state = 'SEEDED'; player.seeds--; } 
-                    else if (p.state === 'GROWING' && player.sticks > 0) { p.state = 'SUPPORTED'; player.sticks--; p.progress = 0; } 
-                    else if (p.state === 'TALL' && player.bags > 0) { p.state = 'BAGGED'; player.bags--; p.progress = 0; }
-                    else if (player.water > 0 && p.state !== 'EMPTY' && p.state !== 'BAGGED' && p.state !== 'DRIED' && p.water < 90) {
-                        p.water = 100; player.water--;
-                    }
+                if (Math.abs(player.x - p.x) < 50 && Math.abs(player.y - p.y) < 80) {
+                    if (p.state === 'DRIED' && !player.hasHarvestedSeed) { p.state = 'EMPTY'; player.hasHarvestedSeed = true; }
+                    else if (p.state === 'EMPTY' && player.seeds > 0) { p.state = 'SEEDED'; player.seeds--; }
+                    else if (p.state === 'GROWING' && player.sticks > 0) { p.state = 'SUPPORTED'; player.sticks--; }
+                    else if (p.state === 'TALL' && player.bags > 0) { p.state = 'BAGGED'; player.bags--; }
+                    else if (player.water > 0 && p.water < 80) { p.water = 100; player.water--; }
                 }
             });
         }
 
-        window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') handleInteraction(); });
-        window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-        function loop() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            update(); drawWorld(); drawPlayer();
-            if (gameState === 'PLAYING') requestAnimationFrame(loop);
-        }
+        function gameLoop() { update(); draw(); if (gameState === 'PLAYING') requestAnimationFrame(gameLoop); }
 
         function startGame() {
             canvas.width = container.clientWidth; canvas.height = container.clientHeight;
-            initLevel(); score = 0; timeLeft = 150; scoreEl.textContent = score;
-            player.seeds = 0; player.water = 0; player.sticks = 0; player.bags = 0;
-            player.hasHarvestedSeed = false; player.x = 150; player.y = canvas.height - 100;
-            gameState = 'PLAYING';
+            initLevel(); gameState = 'PLAYING'; score = 0; timeLeft = 150;
             document.getElementById('start-screen').classList.add('hidden');
             document.getElementById('game-over').classList.add('hidden');
             document.getElementById('name-input-section').classList.remove('hidden');
-            lastTime = Date.now(); loop();
+            lastTime = Date.now(); gameLoop();
         }
 
-        function endGame() {
-            gameState = 'OVER';
-            document.getElementById('game-over').classList.remove('hidden');
-            document.getElementById('final-score').textContent = score;
-        }
+        function endGame() { gameState = 'OVER'; document.getElementById('game-over').classList.remove('hidden'); document.getElementById('final-score').textContent = score; }
 
+        window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') handleInteraction(); });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
         startBtn.addEventListener('click', startGame);
         restartBtn.addEventListener('click', startGame);
         submitBtn.addEventListener('click', () => {
             const name = document.getElementById('player-name').value.trim();
             if (name && window.submitLabScore) window.submitLabScore(name, score);
-        });
-
-        window.addEventListener('resize', () => {
-            canvas.width = container.clientWidth; canvas.height = container.clientHeight;
-            if(gameState !== 'START') initLevel();
         });
     </script>
 </body>
