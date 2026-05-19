@@ -107,7 +107,16 @@
 
         let db, auth, userId;
         const appId = 'greenhouse-dash-v16-final';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        
+        // HIER IST JETZT DEIN TOKEN SPRECHEND EINGEFÜGT:
+        const firebaseConfig = {
+            apiKey: "AIzaSyDNNRPKRfnbtimLvDBmdOR0DWPRjDI1m9k",
+            authDomain: "greenhouse-game.firebaseapp.com",
+            projectId: "greenhouse-game",
+            storageBucket: "greenhouse-game.firebasestorage.app",
+            messagingSenderId: "771237673670",
+            appId: "1:771237673670:web:2f0421c9abc83745c4f5c7"
+        };
 
         async function initFB() {
             if (!firebaseConfig) { showLeaderboardFallback(); return; }
